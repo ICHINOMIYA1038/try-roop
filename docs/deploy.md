@@ -19,7 +19,7 @@
 
 ```sh
 cd /Users/ichinomiya/private/try-roop
-firebase login          # 個人アカウント (ichiryo108@gmail.com) で
+firebase login          # 個人アカウント（オーナーの Google アカウント） で
 firebase deploy --only firestore:rules,firestore:indexes --project try-roop
 ```
 
