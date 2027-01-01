@@ -1,6 +1,8 @@
 # 反映の手順（コンソール作業）
 
-2026-09-26 のコード変更を本番に出すまでの手順。上から順に実行する。
+2026-09-26 のコード変更を出すために書いた手順。**上から順に全部は流さない。** 出す物に当たる節だけを使う。
+国内ストアの版は 1.0.1 で、下の修正を入れた 1.0.2 はまだ出ていない（2027-01-01）。サイトは 2026-10-03 に出してある。
+1（ルール）・2（データ）・4〜6（課金・掲載情報・申請）は、そのつどオーナーに確かめてから行う。
 
 **最優先**: 今回の修正には「公開以来どの利用者もコンテンツを1件も見られて
 いなかった」問題の修正が含まれている（日時が Timestamp で保存されているのに
@@ -18,8 +20,8 @@
 複合インデックスも未登録だったため、条件付きの並べ替えクエリが失敗していた。
 
 ```sh
-cd /Users/ichinomiya/private/try-roop
-firebase login          # 個人アカウント（オーナーの Google アカウント） で
+cd ~/try-roop
+firebase login:list     # オーナーの Google アカウントか確かめる。違う・出ないときは止めてオーナーに頼む
 firebase deploy --only firestore:rules,firestore:indexes --project try-roop
 ```
 
@@ -29,6 +31,9 @@ Firestore → インデックス が「有効」になるまで待つ。
 ## 2. レッスンの追加分を投入
 
 空手のレッスンを3本→8本に増やした。`tool/seed.js` に定義済み。
+
+**本番の Firestore に直接書く。** 同じ ID の動画・講座・レッスン・お知らせを丸ごと上書きするので、管理画面で直した分は消える。
+流す前に Firestore の控えを取り、オーナーに確かめる。
 
 ```sh
 cd tool
@@ -44,24 +49,23 @@ node seed.js
 App Store へのリンクを追加した。いままでサイトからアプリへ行く導線が無かった。
 
 ```sh
-cd /Users/ichinomiya/private/try-roop
-firebase deploy --only hosting --project try-roop
-cd site && wrangler deploy   # try-roop.com（Cloudflare Workers）にも同じ内容を出す
+cd ~/try-roop
+~/ledger/bin/wrangler-private whoami                     # 個人のアカウントか確かめる
+firebase deploy --only hosting --project try-roop         # site のビルドも中で走る
+cd site && ~/ledger/bin/wrangler-private deploy           # 同じ site/out を try-roop.com（Cloudflare Workers）にも出す
 ```
 
 サイトは2か所から配信している。`try-roop.web.app` は Firebase Hosting、
 `try-roop.com` は Cloudflare Workers（`site/wrangler.jsonc`）。片方だけ
-出すと、もう片方が古いまま残る。`wrangler` は try-roop.com を持っている
-個人の Cloudflare アカウントでログインしておくこと。
+出すと、もう片方が古いまま残る。
 
 管理画面の Google ログインは `try-roop.web.app/admin/` でしか通らない。
 Firebase Authentication の承認済みドメインに `try-roop.com` が無いため。
 
 ## 4. App Store Connect：課金アイテムの作成
 
-**いま課金アイテムが1件も登録されていない。** 説明文では
-「プレミアムプランでは、すべての動画・レッスンが見放題」と書いているのに、
-課金画面は「現在利用可能なプランはありません」と表示される状態。
+サブスク `tryloop.pro.monthly`（月額 3,300 円）と RevenueCat は登録してある（2026-10-03 時点。ID は台帳 `apps/try-roop.md`）。
+下は、作り直すときの手順。
 
 1. App Store Connect → try-roop-canpus → 収益化 → サブスクリプション
 2. サブスクリプショングループを作成（例: `TryRoop Premium`）
@@ -87,7 +91,7 @@ Firebase Authentication の承認済みドメインに `try-roop.com` が無い�
 ## 6. ビルドと申請
 
 ```sh
-cd /Users/ichinomiya/private/try-roop
+cd ~/try-roop
 flutter build ipa --dart-define=REVENUECAT_IOS_API_KEY=xxx
 ```
 
@@ -101,13 +105,13 @@ RevenueCat の API キーは `--dart-define` で渡す（リポジトリには�
 | --- | --- |
 | クラッシュ | Firebase Crashlytics（今回追加） |
 | 離脱箇所 | Firebase Analytics の `paywall_blocked` / `video_open` / `lesson_complete` |
-| 検索順位 | `scripts/asc` の iTunes Search API 計測 |
+| 検索順位 | `~/mobile/scripts/asc/search_rank.py`（iTunes Search API） |
 | 評価 | App Store Connect → 評価とレビュー |
 
 
 ## 運営の手順（管理画面）
 
-管理画面は https://try-roop.com/admin/ 。Firestore に直接書き込むので、
+管理画面は https://try-roop.web.app/admin/ （try-roop.com 側では Google ログインが通らない。上の 3）。Firestore に直接書き込むので、
 アプリ側の再ビルドは不要。
 
 ### LIVE を1本追加する
