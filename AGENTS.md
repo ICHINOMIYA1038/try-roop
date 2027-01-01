@@ -1,7 +1,7 @@
 # Try Loop（try-roop）
 
 15 分の LIVE レッスンのアプリ。Flutter + Firebase + RevenueCat、紹介サイトと管理画面は `site/`（Next.js の静的書き出し）。
-台帳は `~/ledger/apps/try-roop.md`（経営者の計画と優先度・禁止事項・課金の ID・進行中）。**先に読む。** 依頼主のいる案件で、リポジトリは公開。
+台帳は `~/ledger/apps/try-roop.md`（経営者の計画と優先度・禁止事項・課金の ID・進行中）。**先に読む。** リポジトリは公開なので、外に出せない事を書かない。
 
 ## 動かす・検査する
 - `task deps` → `task run`（見本のデータで動く）。本物の Firebase につなぐのは `task run:prod`。RevenueCat の鍵は `.env`（git に入らない。置き場は台帳 `bws-map.tsv` の TRY_ROOP）
